@@ -1,0 +1,184 @@
+:root {
+  --fondo: #f7f3ee;
+  --tarjeta: #fffdfb;
+  --borde: #e4dcd1;
+  --texto: #2a2520;
+  --suave: #6d6459;
+  --acento: #b4532a;
+  --acento-fuerte: #8f3f1f;
+  --error-fondo: #fdecea;
+  --error-texto: #8a2318;
+  --ok: #2f6f4f;
+  --radio: 16px;
+  --toque: 52px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1a1714;
+    --tarjeta: #241f1b;
+    --borde: #3a332c;
+    --texto: #f2ece5;
+    --suave: #a99e92;
+    --acento: #e2733f;
+    --acento-fuerte: #f08b58;
+    --error-fondo: #3a1f1b;
+    --error-texto: #f0a79a;
+    --ok: #7fc3a0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+.envoltura {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 18px 64px;
+}
+
+.titulo { font-size: 1.9rem; margin: 8px 0 4px; letter-spacing: -0.02em; }
+.bajada { color: var(--suave); margin: 0 0 28px; }
+
+.paso {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.paso > h2 {
+  font-size: 1.02rem;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.numero {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: #fff;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+
+label { display: block; font-size: 0.92rem; color: var(--suave); margin-bottom: 6px; }
+
+textarea, select, input[type="password"] {
+  width: 100%;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: var(--toque);
+}
+
+textarea { min-height: 150px; resize: vertical; }
+
+select { height: var(--toque); appearance: none; background-image: none; }
+
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.contador { text-align: right; font-size: 0.82rem; color: var(--suave); margin-top: 6px; }
+.contador.largo { color: var(--error-texto); font-weight: 600; }
+
+.boton {
+  width: 100%;
+  min-height: 56px;
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--acento);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled) { background: var(--acento-fuerte); }
+.boton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.boton.secundario {
+  background: transparent;
+  color: var(--acento);
+  border: 1.5px solid var(--acento);
+}
+
+.botonera { display: grid; gap: 10px; margin-top: 14px; }
+
+.selector-foto {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 160px;
+  border: 2px dashed var(--borde);
+  border-radius: 12px;
+  background: var(--fondo);
+  color: var(--suave);
+  font: inherit;
+  width: 100%;
+  cursor: pointer;
+  padding: 18px;
+  text-align: center;
+}
+
+.selector-foto:hover { border-color: var(--acento); color: var(--acento); }
+.selector-foto .emoji { font-size: 2rem; }
+
+.vista-previa { width: 100%; border-radius: 12px; display: block; }
+
+.emociones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.chip {
+  font: inherit;
+  font-size: 0.95rem;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1.5px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: #fff; }
+
+.aviso {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 0.95rem;
+}
+
+.aviso.error { background: var(--error-fondo); color: var(--error-texto); }
+.aviso.estado { background: var(--fondo); border: 1px solid var(--borde); color: var(--suave); }
+
+.barra { height: 10px; border-radius: 99px; background: var(--borde); overflow: hidden; margin-top: 10px; }
+.barra > span { display: block; height: 100%; background: var(--acento); transition: width 0.3s ease; }
+
+audio, video { width: 100%; margin-top: 14px; border-radius: 12px; display: block; }
+
+.pie { color: var(--suave); font-size: 0.82rem; text-align: center; margin-top: 28px; }
+
+.entrar { min-height: 100svh; display: grid; place-items: center; padding: 24px; }
+.entrar form { width: 100%; max-width: 360px; }

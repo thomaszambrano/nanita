@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env
+.env.local
+.env*.local
+.DS_Store
+*.log
+out/
+build/
+public/ffmpeg/
+tsconfig.tsbuildinfo
+next-env.d.ts

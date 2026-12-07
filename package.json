@@ -1,0 +1,28 @@
+{
+  "name": "proyecto-mama",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run ffmpeg:copy && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "ffmpeg:copy": "node scripts/copiar-ffmpeg.mjs",
+    "verificar": "bash scripts/verificar-nvidia.sh",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
+    "next": "^15.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.7.0"
+  }
+}
