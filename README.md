@@ -76,8 +76,5 @@ Vercel y qué revisar después: [`docs/despliegue.md`](docs/despliegue.md).
 
 - **El deploy.** Funciona de punta a punta en local; nunca se publicó.
   Procedimiento y pendientes en [`docs/despliegue.md`](docs/despliegue.md).
-- `/prueba` devuelve 404 en producción, justo donde serviría: diagnosticar el
-  celular de la familia.
-- Favicon y manifest, para que el ícono en la pantalla de inicio no quede feo.
 - Generación de imagen con FLUX (`/api/image`), fase 1.5.
 - Lip-sync: no hay endpoint gratuito. Ver `docs/propuesta.md`, fase 2.

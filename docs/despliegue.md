@@ -7,9 +7,10 @@ registro de algo ya hecho.
 
 1. `pnpm verificar` tiene que pasar en local. Si el endpoint de NVIDIA no
    responde, desplegar no arregla nada.
-2. Decidir la contraseña compartida. Si `APP_PASSWORD` queda vacía, el
-   middleware no protege nada y **el sitio queda abierto a quien tenga el
-   link** — con tu llave de NVIDIA detrás.
+2. La contraseña compartida ya está elegida y está en `.env.local`. Hay que
+   copiarla a Vercel: si `APP_PASSWORD` queda vacía allá, el middleware no
+   protege nada y **el sitio queda abierto a quien tenga el link** — con tu
+   llave de NVIDIA detrás.
 
 ## Variables de entorno
 
@@ -62,7 +63,8 @@ que de verdad importa y hay que hacerlo **desde un celular**.
    se va a usar. Esa página arma un MP4 de ejemplo sin gastar cupo de NVIDIA, y
    dice si el navegador tiene `SharedArrayBuffer` y `crossOriginIsolated`.
 
-   > Hoy `/prueba` devuelve 404 en producción. Ver "Pendientes" abajo.
+   `/prueba` existe en producción, pero detrás de la contraseña: primero hay
+   que entrar.
 
    Es el punto más incierto del proyecto: ffmpeg.wasm descarga 32 MB y arma el
    video con la CPU y la memoria del teléfono. En Chrome de escritorio tarda
@@ -84,11 +86,6 @@ garantía.
 
 ## Pendientes conocidos
 
-- `/prueba` devuelve 404 en producción (`app/prueba/page.tsx`), justo cuando más
-  sirve: diagnosticar el celular de la familia. Conviene cambiar esa condición
-  por la contraseña.
-- No hay favicon ni manifest, así que guardar el sitio en la pantalla de inicio
-  del teléfono queda feo y el middleware ya reserva esas rutas.
 - No hay generación de imagen con FLUX (`/api/image`): fase 1.5.
 - No hay lip-sync: fase 2, y hoy no existe endpoint gratuito. Ver
   [`propuesta.md`](propuesta.md).

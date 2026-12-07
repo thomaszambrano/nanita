@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, igualConstante, protegido, tokenEsperado } from "@/lib/auth";
 
 export const config = {
-  matcher: ["/((?!entrar|api/login|_next|ffmpeg|favicon.ico|manifest.webmanifest).*)"],
+  // El ícono y el manifest quedan fuera: los pide la pantalla de login, antes
+  // de que exista la cookie.
+  matcher: ["/((?!entrar|api/login|_next|ffmpeg|icon|apple-icon|favicon.ico|manifest.webmanifest).*)"],
 };
 
 export async function middleware(req: NextRequest) {
