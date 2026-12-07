@@ -97,9 +97,9 @@ garantía.
 ## Pendientes conocidos
 
 - No hay generación de imagen con FLUX (`/api/image`): fase 1.5.
-- El lip-sync ya está integrado (`/api/lipsync`), pero **todavía no se probó en
-  Vercel**: falta cargar `HF_TOKEN` allá. Hasta que se cargue, el sitio
-  desplegado sigue sacando videos con la foto quieta, sin errores.
+- `HF_TOKEN` está cargada en Production y Development, **no en Preview**: el
+  CLI de Vercel 51.7.0 la rechaza en ese entorno. No molesta a nadie, porque
+  las URLs de Preview están tapadas por el login de Vercel.
 - La cuota de ZeroGPU son 5 minutos de GPU por día para toda la app, no por
   persona. Son unos 10 videos de 15 segundos. Agotada, el video sale igual con
   la foto quieta.
@@ -111,6 +111,8 @@ garantía.
 | `/` y `/prueba` sin cookie | 307 → `/entrar` |
 | `/api/tts` sin cookie | 401 |
 | COOP / COEP | `same-origin` / `require-corp` |
+| `/api/lipsync` sin cookie | 401 |
+| `/api/lipsync` con cookie | 200, `video/mp4`, 247 668 bytes, 13.2 s |
 | `/ffmpeg/ffmpeg-core.wasm` | 200, 32 232 419 bytes |
 | `/prueba` en Chrome de escritorio | MP4 de 62 470 bytes en 6114 ms |
 | `/api/tts` con cookie, llamada real a NVIDIA | 200, 1 trozo, 6.13 s, WAV PCM 16 bits mono 44.1 kHz, 2.3 s de ida y vuelta |

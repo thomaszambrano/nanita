@@ -70,10 +70,17 @@ La resolución de salida sigue a la de entrada, con techo en 1920. Conviene
 reducir la foto antes de mandarla: de 3511 px no se gana nada y se paga en
 tiempo de GPU.
 
-## Lo que NO quedó probado
+## En qué terminó esto
 
-Nada bloqueante. Falta medir cuánto descuenta de la cuota una corrida real,
-que es lo que decide cuántos videos por día salen.
+Ya no es una prueba: el lip-sync está integrado y corriendo en producción. Lo
+que se midió acá es lo que fijó los parámetros del código — reducir la foto a
+768 px, mandar el audio a 16 kHz y topar la narración en 60 segundos.
+
+Con 5 minutos de GPU por día y ~2.4× la duración del audio por video, salen
+unos 10 videos cortos diarios **para toda la app**, no por persona. Agotada la
+cuota, el video sale igual con la foto quieta.
+
+Cómo quedó armado: [`../../docs/arquitectura.md`](../../docs/arquitectura.md).
 
 ## Cómo repetirlo
 
