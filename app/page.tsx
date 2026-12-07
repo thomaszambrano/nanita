@@ -8,7 +8,7 @@ import { trocearTexto } from "@/lib/texto";
 const MAX_CARACTERES = 2000;
 
 type Foto = { blob: Blob; url: string; ancho: number; alto: number };
-type Fase = "listo" | "voz" | "video";
+type Fase = "listo" | "voz" | "labios" | "video";
 
 export default function Pagina() {
   const [foto, setFoto] = useState<Foto | null>(null);
@@ -21,6 +21,7 @@ export default function Pagina() {
   const [audio, setAudio] = useState<string | null>(null);
   const [video, setVideo] = useState<{ url: string; blob: Blob } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const entradaFoto = useRef<HTMLInputElement>(null);
 
   const voz = useMemo(() => VOCES.find((v) => v.id === vozId) ?? VOCES[0], [vozId]);
@@ -47,6 +48,7 @@ export default function Pagina() {
   async function generar() {
     if (!foto) return;
     setError(null);
+    setAviso(null);
     setVideo(null);
     setAudio(null);
     setProgreso(0);
@@ -67,16 +69,35 @@ export default function Pagina() {
       const wav = await res.blob();
       setAudio(URL.createObjectURL(wav));
 
-      setFase("video");
-      const { armarVideo } = await import("@/lib/video");
-      const mp4 = await armarVideo({
-        imagen: foto.blob,
-        audio: wav,
-        ancho: foto.ancho,
-        alto: foto.alto,
-        zoom,
-        onProgreso: setProgreso,
-      });
+      // El lip-sync se intenta siempre, pero nunca puede tumbar el video: si la
+      // cuota de GPU se agotó o el Space no responde, se arma con foto quieta.
+      // Ver docs/propuesta.md, "Fase 2".
+      const { armarVideo, remuxar } = await import("@/lib/video");
+      let mp4: Blob | null = null;
+
+      try {
+        setFase("labios");
+        const { pedirLipSync } = await import("@/lib/lipsync-cliente");
+        const conLabios = await pedirLipSync(foto.blob, wav);
+        // Vuelve con el audio de 16 kHz que le mandamos: se repone el original.
+        setFase("video");
+        mp4 = await remuxar({ video: conLabios, audio: wav });
+      } catch (e) {
+        setAviso(e instanceof Error ? e.message : "No se pudo mover la boca.");
+      }
+
+      if (!mp4) {
+        setFase("video");
+        mp4 = await armarVideo({
+          imagen: foto.blob,
+          audio: wav,
+          ancho: foto.ancho,
+          alto: foto.alto,
+          zoom,
+          onProgreso: setProgreso,
+        });
+      }
+
       setVideo({ url: URL.createObjectURL(mp4), blob: mp4 });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Algo falló. Volvé a intentar.");
@@ -203,12 +224,24 @@ export default function Pagina() {
       </section>
 
       <button type="button" className="boton" onClick={generar} disabled={!puedeGenerar}>
-        {fase === "voz" ? "Grabando la voz…" : fase === "video" ? "Armando el video…" : "Crear el video"}
+        {fase === "voz"
+          ? "Grabando la voz…"
+          : fase === "labios"
+            ? "Moviendo la boca…"
+            : fase === "video"
+              ? "Armando el video…"
+              : "Crear el video"}
       </button>
 
       {fase === "voz" && (
         <div className="aviso estado" role="status">
           Estamos grabando la voz{trozos > 1 ? ` (${trozos} partes)` : ""}. Puede tardar hasta un minuto.
+        </div>
+      )}
+
+      {fase === "labios" && (
+        <div className="aviso estado" role="status">
+          Haciendo que la boca se mueva con la voz. Suele tardar menos de medio minuto.
         </div>
       )}
 
@@ -224,6 +257,12 @@ export default function Pagina() {
       {error && (
         <div className="aviso error" role="alert">
           {error}
+        </div>
+      )}
+
+      {aviso && !error && (
+        <div className="aviso estado" role="status">
+          {aviso}
         </div>
       )}
 
@@ -243,7 +282,11 @@ export default function Pagina() {
         </>
       )}
 
-      <p className="pie">Hecho en casa. La foto y el texto no se guardan en ningún lado.</p>
+      <p className="pie">
+        Hecho en casa. No guardamos nada: ni la foto, ni el texto, ni el video. Para que la boca se
+        mueva, la foto y la voz se procesan en un servicio externo y se descartan apenas vuelve el
+        video.
+      </p>
     </main>
   );
 }

@@ -16,14 +16,18 @@ pendiente porque necesita el teléfono en la mano.
 
 ## Variables de entorno
 
-Las tres van en Vercel → Project → Settings → Environment Variables, en los tres
-entornos (Production, Preview, Development). Ninguna lleva `NEXT_PUBLIC_`.
+Las cuatro van en Vercel → Project → Settings → Environment Variables, en los
+tres entornos (Production, Preview, Development). Ninguna lleva `NEXT_PUBLIC_`.
 
 | Variable | Valor | Si falta |
 |---|---|---|
 | `NVIDIA_API_KEY` | La llave `nvapi-...` | `/api/tts` responde 500 con un mensaje en español |
 | `NVIDIA_TTS_URL` | El host de invocación de Magpie (ver `.env.example`) | Igual que arriba |
 | `APP_PASSWORD` | La contraseña que le pasás a la familia | **El sitio queda abierto** |
+| `HF_TOKEN` | Token de Hugging Face, alcanza de solo lectura | La boca no se mueve: el video sale con la foto quieta |
+
+`HF_TOKEN` es la única que puede faltar sin romper nada. `/api/lipsync` responde
+503 con un mensaje en español y la app arma el MP4 de siempre.
 
 Hoy las tres están cargadas **solo en Production**. Eso no abre ningún agujero,
 porque las URLs de Preview están tapadas por el login de Vercel (Deployment
@@ -84,7 +88,7 @@ celular**.
 | Rate limit de NVIDIA | ~40 req/min por cuenta | `/api/tts` devuelve 429 con mensaje en español |
 | Tope por IP de la app | 8 generaciones/minuto | Mensaje "Estás generando muy seguido" |
 | Duración de función | 300 s | Un texto de 2000 caracteres usa ~4 llamadas, unos 15 s |
-| Payload de Vercel | 4.5 MB | No aplica: la foto nunca sale del teléfono |
+| Payload de Vercel | 4.5 MB | `/api/lipsync` manda foto reducida + audio a 16 kHz: ~2 MB para un minuto |
 
 El tope por IP vive en la memoria de la instancia serverless, así que con varias
 instancias activas el límite real es más alto que 8. Es un freno, no una
@@ -93,12 +97,12 @@ garantía.
 ## Pendientes conocidos
 
 - No hay generación de imagen con FLUX (`/api/image`): fase 1.5.
-- No hay lip-sync: es fase 2. Ya **no** es cierto que no exista endpoint
-  gratuito — se verificó uno el 2026-12-07 (ZeroGPU). Falta integrarlo. Ver
-  [`propuesta.md`](propuesta.md) y [`../pruebas/lipsync/LEEME.md`](../pruebas/lipsync/LEEME.md).
-- Cuando se integre, suma una cuarta variable de entorno: `HF_TOKEN`, de solo
-  lectura. Sin ella el lip-sync usa la cuota anónima y falla después del primer
-  video del día.
+- El lip-sync ya está integrado (`/api/lipsync`), pero **todavía no se probó en
+  Vercel**: falta cargar `HF_TOKEN` allá. Hasta que se cargue, el sitio
+  desplegado sigue sacando videos con la foto quieta, sin errores.
+- La cuota de ZeroGPU son 5 minutos de GPU por día para toda la app, no por
+  persona. Son unos 10 videos de 15 segundos. Agotada, el video sale igual con
+  la foto quieta.
 
 ## Resultado del primer deploy (2026-12-07)
 

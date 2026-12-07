@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { construirWav, parsearAudio, duracionSegundos } from "../lib/wav.ts";
+import { construirWav, parsearAudio, duracionSegundos, remuestrear } from "../lib/wav.ts";
 
 const FORMATO = { sampleRate: 44100, canales: 1, bits: 16 };
 
@@ -65,4 +65,62 @@ test("tolera un chunk extra antes de data", () => {
 test("la duración sale del tamaño del PCM", () => {
   const leido = parsearAudio(wavDePrueba(44100), FORMATO);
   assert.equal(duracionSegundos(leido), 1);
+});
+
+// --- remuestreo: lo que hace viable mandar el audio al lip-sync ---
+
+const pcmDe = (valores: number[]) => {
+  const pcm = new Uint8Array(valores.length * 2);
+  const v = new DataView(pcm.buffer);
+  valores.forEach((x, i) => v.setInt16(i * 2, x, true));
+  return { ...FORMATO, pcm };
+};
+
+const leer = ({ pcm }: { pcm: Uint8Array }) => {
+  const v = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  return Array.from({ length: pcm.byteLength / 2 }, (_, i) => v.getInt16(i * 2, true));
+};
+
+test("remuestrear deja la duración igual", () => {
+  const original = parsearAudio(wavDePrueba(44100), FORMATO);
+  const chico = remuestrear(original, 16000);
+  assert.equal(chico.sampleRate, 16000);
+  // Un cuadro de más o de menos por el redondeo, no más que eso.
+  assert.ok(Math.abs(duracionSegundos(chico) - 1) < 0.001);
+});
+
+test("remuestrear a 16 kHz achica el payload 2.75x", () => {
+  const original = parsearAudio(wavDePrueba(44100 * 30), FORMATO);
+  const chico = remuestrear(original, 16000);
+  assert.ok(original.pcm.length > 2_600_000, "30 s a 44.1 kHz pasan de 2.6 MB");
+  assert.ok(chico.pcm.length < 1_000_000, "a 16 kHz bajan de 1 MB");
+});
+
+test("remuestrear interpola, no repite ni corta a lo bruto", () => {
+  // Rampa 0..10 a 10 Hz, bajada a 5 Hz: los valores intermedios tienen que
+  // caer entre sus vecinos, no copiar el anterior.
+  const rampa = pcmDe([0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+  const chico = leer(remuestrear({ ...rampa, sampleRate: 10 }, 5));
+  assert.equal(chico[0], 0, "arranca donde arrancaba");
+  assert.equal(chico.at(-1), 1000, "termina donde terminaba");
+  for (let i = 1; i < chico.length; i++) assert.ok(chico[i] > chico[i - 1], "la rampa sigue subiendo");
+});
+
+test("remuestrear a la misma frecuencia no toca nada", () => {
+  const original = parsearAudio(wavDePrueba(1000), FORMATO);
+  assert.equal(remuestrear(original, 44100), original);
+});
+
+test("remuestrear rechaza lo que no sea 16 bits", () => {
+  assert.throws(() => remuestrear({ ...pcmDe([1, 2]), bits: 8 }, 16000), /16 bits/);
+});
+
+test("remuestrear sobrevive a un PCM desalineado", () => {
+  // Un subarray del WAV puede arrancar en byteOffset impar; Int16Array no lo
+  // tolera. Si esto tira RangeError, el lip-sync se cae en producción.
+  const crudo = new Uint8Array(23);
+  new DataView(crudo.buffer).setInt16(1, 500, true);
+  const desalineado = crudo.subarray(1, 21);
+  assert.equal(desalineado.byteOffset % 2, 1);
+  assert.doesNotThrow(() => remuestrear({ ...FORMATO, pcm: desalineado }, 16000));
 });

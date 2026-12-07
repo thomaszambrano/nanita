@@ -19,9 +19,9 @@ verde, build limpia, sin errores en consola.
 Desplegado en <https://nanita-mu.vercel.app> el 2026-12-07 y verificado ahí
 mismo: la puerta cierra, ffmpeg.wasm arma el MP4 y `/api/tts` habla con NVIDIA.
 
-La fase 2 (lip-sync) dejó de ser una incógnita: se probó de punta a punta
-contra ZeroGPU el 2026-12-07 y **funciona gratis**, incluso sobre fotografías de
-caras con edad. Falta integrarla, no averiguar si se puede.
+El lip-sync **ya está integrado y verificado en local** el 2026-12-07: cada
+video intenta mover la boca y, si no se puede, cae solo a la foto quieta. Falta
+cargar `HF_TOKEN` en Vercel para que también funcione en el sitio desplegado.
 
 Siguiente paso: abrir `/prueba` desde el celular de la familia. Es lo único que
 no se puede simular y lo único que todavía puede cambiar el plan.
@@ -39,10 +39,10 @@ Repo: https://github.com/thomaszambrano/nanita
   Esto es deliberado: ver "Restricciones duras".
 - **Sin base de datos y sin almacenamiento** en la fase 1. Todo vive en memoria
   del navegador hasta que el usuario descarga el MP4.
-- **Lip-sync (que la boca se mueva) queda fuera de la fase 1**, pero ya no por
-  falta de opciones: el 2026-12-07 se verificó que **existe un camino gratuito**
-  (Hugging Face ZeroGPU + el Space `multimodalart/MoDA-fast-talking-head`).
-  Evidencia medida en `pruebas/lipsync/`, análisis en `docs/propuesta.md`.
+- **Lip-sync: siempre se intenta, nunca se exige.** Hugging Face ZeroGPU + el
+  Space `multimodalart/MoDA-fast-talking-head`. Si falla, falta cuota o falta
+  `HF_TOKEN`, el usuario recibe igual el MP4 con la foto quieta y un aviso en
+  español. Evidencia en `pruebas/lipsync/`, análisis en `docs/propuesta.md`.
 
 ## Restricciones duras (verificadas, no son suposiciones)
 
@@ -83,14 +83,17 @@ app/
   page.tsx              # UI: foto, texto, voz/emoción, botón generar
   entrar/page.tsx       # contraseña compartida
   prueba/               # solo dev: prueba ffmpeg.wasm sin gastar cupo
+  api/lipsync/route.ts  # POST multipart {foto,audio} -> MP4 con la boca movida
   api/tts/route.ts      # POST {texto,voz,emocion} -> WAV
   api/voces/route.ts    # diagnóstico: list_voices del endpoint
   api/login/route.ts    # cookie firmada a partir de APP_PASSWORD
 lib/
   texto.ts              # troceo por frases, nunca a media palabra
   nvidia.ts             # cliente Magpie + reintentos + errores en español
+  lipsync.ts            # cliente del Space de ZeroGPU (HF_TOKEN vive solo acá)
+  lipsync-cliente.ts    # lado navegador: achica foto, baja el audio a 16 kHz
   wav.ts                # parseo y concatenación de PCM
-  video.ts              # ffmpeg.wasm: foto + audio -> MP4
+  video.ts              # ffmpeg.wasm: foto + audio -> MP4, y remux del audio bueno
   imagen.ts             # normaliza la foto en canvas
   voces.ts, auth.ts, ratelimit.ts
 middleware.ts           # puerta de contraseña
@@ -123,10 +126,9 @@ pruebas/lipsync/        # evidencia de la fase 2: ver su LEEME.md
 4. ~~Export a MP4 con ffmpeg.wasm + botón de compartir~~ — hecho y verificado.
 5. ~~Contraseña / rate limit~~ — hechos.
 6. ~~Deploy en Vercel~~ — hecho. Ver `docs/despliegue.md`.
-7. Probar `/prueba` en el celular de la familia. ← acá vamos
-8. ~~Averiguar si el lip-sync de la fase 2 es viable gratis~~ — hecho: **sí**.
-   Verificado contra ZeroGPU. Queda integrarlo como `/api/lipsync`, siempre
-   **adicional** al MP4 de hoy, nunca reemplazándolo.
+7. ~~Integrar el lip-sync como `/api/lipsync`~~ — hecho y verificado en local.
+8. Cargar `HF_TOKEN` en Vercel (los tres entornos) y probarlo desplegado.
+9. Probar `/prueba` en el celular de la familia. ← lo único que no se simula
 
 ## Decisiones de la fase 1 (ya resueltas en código)
 

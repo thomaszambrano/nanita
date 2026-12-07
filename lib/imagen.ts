@@ -23,7 +23,30 @@ export async function prepararImagen(archivo: File): Promise<{ blob: Blob; ancho
   return { blob, ancho, alto, url: URL.createObjectURL(blob) };
 }
 
-async function leerBitmap(archivo: File): Promise<ImageBitmap | HTMLImageElement> {
+/** Reduce la foto para mandarla al lip-sync.
+ *
+ *  Medido: la resolución de salida del modelo sigue a la de entrada con techo
+ *  en 1920, y una foto de 3511 px casi duplicó el tiempo de GPU (21 s contra
+ *  12 s) sin mejorar nada. Como la cara se recorta igual, 768 px alcanza, pesa
+ *  ~80 KB y deja el payload lejos de los 4.5 MB de Vercel. */
+export async function reducir(blob: Blob, lado = 768): Promise<Blob> {
+  const bitmap = await leerBitmap(blob);
+  const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height));
+  if (escala === 1) return blob;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = par(bitmap.width * escala);
+  canvas.height = par(bitmap.height * escala);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return blob;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if ("close" in bitmap) bitmap.close();
+
+  const chico = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+  return chico ?? blob;
+}
+
+async function leerBitmap(archivo: Blob): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === "function") {
     try {
       return await createImageBitmap(archivo);

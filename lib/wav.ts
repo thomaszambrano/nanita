@@ -84,3 +84,40 @@ export function construirWav(partes: AudioPcm[]): Uint8Array {
 
 export const duracionSegundos = ({ sampleRate, canales, bits, pcm }: AudioPcm) =>
   pcm.length / (sampleRate * canales * (bits / 8));
+
+/** Remuestrea PCM de 16 bits con interpolación lineal.
+ *
+ *  Existe por el tope de 4.5 MB de payload de Vercel: un WAV de 44.1 kHz pesa
+ *  88 KB/s, así que medio minuto de narración ya roza el límite. El modelo de
+ *  lip-sync trabaja a 16 kHz igual, o sea 32 KB/s.
+ *
+ *  No lleva filtro anti-aliasing, y está bien: este audio solo se usa para
+ *  calcular el movimiento de la boca. El audio que escucha el usuario es el
+ *  original de 44.1 kHz, que se remezcla en el video devuelto (ver
+ *  `remuxar` en lib/video.ts). Nadie oye este remuestreo. */
+export function remuestrear(audio: AudioPcm, destino: number): AudioPcm {
+  const { sampleRate, canales, bits, pcm } = audio;
+  if (bits !== 16) throw new Error(`El remuestreo solo maneja 16 bits (vino ${bits})`);
+  if (sampleRate === destino) return audio;
+
+  // Int16Array exige byteOffset par; un subarray del WAV no lo garantiza.
+  const alineado = pcm.byteOffset % 2 === 0 ? pcm : new Uint8Array(pcm);
+  const entrada = new Int16Array(alineado.buffer, alineado.byteOffset, alineado.byteLength >> 1);
+  const cuadros = Math.floor(entrada.length / canales);
+  if (cuadros < 2) return { sampleRate: destino, canales, bits, pcm: new Uint8Array(0) };
+
+  const salidaCuadros = Math.max(2, Math.round((cuadros * destino) / sampleRate));
+  const salida = new Int16Array(salidaCuadros * canales);
+  const paso = (cuadros - 1) / (salidaCuadros - 1);
+
+  for (let i = 0; i < salidaCuadros; i++) {
+    const pos = i * paso;
+    const a = Math.floor(pos);
+    const b = Math.min(cuadros - 1, a + 1);
+    const t = pos - a;
+    for (let c = 0; c < canales; c++)
+      salida[i * canales + c] = Math.round(entrada[a * canales + c] * (1 - t) + entrada[b * canales + c] * t);
+  }
+
+  return { sampleRate: destino, canales, bits, pcm: new Uint8Array(salida.buffer) };
+}
