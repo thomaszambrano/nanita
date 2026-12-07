@@ -12,13 +12,11 @@ ni configuración al usuario. Un solo botón grande.
 
 ## Estado
 
-Fase 1 implementada, **sin verificar contra la API real**: falta `.env.local` con
-la llave, así que `/api/tts` nunca habló con NVIDIA todavía. Lo que sí está
-probado de punta a punta es el armado del video (ver `/prueba`) y el troceo de
-texto y la concatenación de WAV (`pnpm test`, 14 pruebas).
+Fase 1 funcionando de punta a punta en local, verificada contra la API real el
+2026-12-07: foto + texto → MP4 con narración, en el navegador. 14 pruebas en
+verde, build limpia, sin errores en consola.
 
-Siguiente paso, en este orden: `pnpm verificar` → ajustar `LIMITE_TROZO` si la
-API acepta más de 350 caracteres → probar un párrafo largo en la UI.
+Siguiente paso: deploy en Vercel (paso 6 del orden de trabajo).
 
 Repo: https://github.com/thomaszambrano/nanita
 
@@ -26,7 +24,8 @@ Repo: https://github.com/thomaszambrano/nanita
 
 - **Stack:** Next.js (App Router) + TypeScript, desplegado en Vercel (plan Hobby).
 - **Voz:** NVIDIA Magpie TTS Multilingual vía la API gratuita de build.nvidia.com.
-  Voz por defecto: `Magpie-Multilingual.ES-US.Isabela`, idioma `es-US`.
+  Voz por defecto: `Magpie-Multilingual.ES-US.Isabela`, idioma `es-US`. Es la
+  única voz femenina en español **con estilos**: las demás se piden sin sufijo.
 - **Imagen (opcional):** FLUX en build.nvidia.com, con la misma llave.
 - **El video se arma en el navegador** con `ffmpeg.wasm`, no en el servidor.
   Esto es deliberado: ver "Restricciones duras".
@@ -46,8 +45,10 @@ Vercel Hobby:
 
 API gratuita de NVIDIA:
 - ~40 requests por minuto. Ya no hay sistema de créditos, son rate limits.
-- El texto de entrada está limitado a 350 caracteres por llamada.
-  **Hay que trocear el texto por frases y concatenar los audios.**
+- El texto de entrada **no** está limitado a 350 caracteres: eso es la UI del
+  sitio. El tope real es el tamaño de la respuesta (gRPC corta en 4 MiB), o sea
+  ~800 caracteres a 44.1 kHz. `LIMITE_TROZO` está en 500 por margen.
+  **Igual hay que trocear por frases y concatenar los audios.**
 - Es un servicio de prueba (NVIDIA API Trial Service Terms).
 
 ## Reglas de implementación

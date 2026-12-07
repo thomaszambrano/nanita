@@ -1,5 +1,4 @@
 import { ErrorNvidia, sintetizar } from "@/lib/nvidia";
-import { duracionSegundos } from "@/lib/wav";
 import { resolverVoz } from "@/lib/voces";
 import { ipDe, pasaLimite } from "@/lib/ratelimit";
 
@@ -33,14 +32,14 @@ export async function POST(req: Request) {
   );
 
   try {
-    const { wav, trozos, formato } = await sintetizar(texto, voz);
+    const { wav, trozos, duracion } = await sintetizar(texto, voz);
     return new Response(wav as unknown as BodyInit, {
       headers: {
         "Content-Type": "audio/wav",
         "Content-Length": String(wav.byteLength),
         "Cache-Control": "no-store",
         "X-Trozos": String(trozos),
-        "X-Duracion": duracionSegundos(formato).toFixed(2),
+        "X-Duracion": duracion.toFixed(2),
       },
     });
   } catch (e) {

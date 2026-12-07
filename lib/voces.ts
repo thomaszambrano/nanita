@@ -1,22 +1,19 @@
 export const IDIOMA = "es-US";
 export const SAMPLE_RATE = 44100;
 
-export type Emocion = "Neutral" | "Calm" | "Sad" | "Angry" | "Happy" | "Fearful";
+export type Emocion = "Neutral" | "Calm" | "Sad" | "Angry" | "Happy";
 
 export type Voz = { id: string; nombre: string; emociones: Emocion[] };
 
-// Nombres segun docs/api-nvidia.md. La lista real manda: /api/voces la consulta.
+// Verificado contra /v1/audio/list_voices el 2026-12-07. Solo Isabela tiene
+// estilos entre las voces femeninas; el resto se pide sin sufijo.
 export const VOCES: Voz[] = [
   {
     id: "Magpie-Multilingual.ES-US.Isabela",
     nombre: "Isabela",
     emociones: ["Neutral", "Calm", "Sad", "Angry", "Happy"],
   },
-  {
-    id: "Magpie-Multilingual.ES-US.Aria",
-    nombre: "Aria",
-    emociones: ["Neutral", "Calm", "Sad", "Angry", "Happy", "Fearful"],
-  },
+  { id: "Magpie-Multilingual.ES-US.Aria", nombre: "Aria", emociones: [] },
   { id: "Magpie-Multilingual.ES-US.Mia", nombre: "Mía", emociones: [] },
   { id: "Magpie-Multilingual.ES-US.Sofia", nombre: "Sofía", emociones: [] },
   { id: "Magpie-Multilingual.ES-US.Louise", nombre: "Louise", emociones: [] },
@@ -30,7 +27,6 @@ export const ETIQUETA_EMOCION: Record<Emocion, string> = {
   Happy: "Alegre",
   Sad: "Triste",
   Angry: "Enojada",
-  Fearful: "Temerosa",
 };
 
 /** Devuelve el id completo que espera la API, con el sufijo de estilo si aplica. */

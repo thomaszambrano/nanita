@@ -1,4 +1,4 @@
-import { parsearAudio, construirWav, type AudioPcm } from "./wav";
+import { parsearAudio, construirWav, duracionSegundos, type AudioPcm } from "./wav";
 import { trocearTexto, LIMITE_TROZO } from "./texto";
 import { IDIOMA, SAMPLE_RATE } from "./voces";
 
@@ -77,7 +77,7 @@ async function sintetizarTrozo(trozo: string, voz: string): Promise<AudioPcm> {
   throw new ErrorNvidia(502, "No se pudo generar la voz.");
 }
 
-export type ResultadoTts = { wav: Uint8Array; trozos: number; formato: AudioPcm };
+export type ResultadoTts = { wav: Uint8Array; trozos: number; duracion: number };
 
 export async function sintetizar(texto: string, voz: string): Promise<ResultadoTts> {
   const trozos = trocearTexto(texto, LIMITE_TROZO);
@@ -90,7 +90,9 @@ export async function sintetizar(texto: string, voz: string): Promise<ResultadoT
   }
 
   const wav = construirWav(partes);
-  return { wav, trozos: trozos.length, formato: partes[0] };
+  // Duración del total, no del primer trozo.
+  const duracion = partes.reduce((n, p) => n + duracionSegundos(p), 0);
+  return { wav, trozos: trozos.length, duracion };
 }
 
 export async function listarVoces(): Promise<unknown> {

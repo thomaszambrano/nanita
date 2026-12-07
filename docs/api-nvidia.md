@@ -3,6 +3,10 @@
 Todo lo de aquí se recopiló el 2026-12-07 de las páginas oficiales. NVIDIA mueve
 hosts y deprecia modelos con frecuencia: **verificar antes de construir encima.**
 
+> **Verificado contra la API el 2026-12-07** con `pnpm verificar`. Los
+> resultados están abajo, en la sección 1bis. El endpoint de la sección 1
+> responde: el plan A sigue en pie.
+
 ## 0. La llave
 
 1. Crear cuenta gratis en https://build.nvidia.com (no pide tarjeta; algunas
@@ -54,6 +58,63 @@ La UI de build.nvidia.com limita la entrada a 350 caracteres. **Hay que medir si
 la API impone el mismo límite o acepta más**, porque de eso depende el tamaño de
 los trozos. Mandar un texto de ~400, ~800 y ~1500 caracteres y ver dónde falla.
 
+## 1bis. Resultados de la verificación (2026-12-07)
+
+**El endpoint responde.** El host de `.env.example` era correcto; `list_voices`
+devuelve HTTP 200 y `synthesize` entrega un WAV con header RIFF (no PCM crudo),
+mono, 44100 Hz, 16 bits.
+
+### El límite real no son 350 caracteres
+
+La UI del sitio limita a 350, pero la API no. Lo que corta es **el tamaño de la
+respuesta**: gRPC rechaza mensajes de más de 4 MiB.
+
+| Caracteres | Resultado | Bytes de audio |
+|---|---|---|
+| 340 | 200 | 1 728 556 |
+| 400 | 200 | 2 179 116 |
+| 800 | 200 | 4 120 620 |
+| 1500 | **400** | `Received message larger than max (7987246 vs. 4194304)` |
+
+A 44.1 kHz / 16 bits mono son 88 200 bytes por segundo, o sea ~5 250 bytes por
+carácter de español: el techo duro está cerca de los **800 caracteres**.
+
+`LIMITE_TROZO` quedó en **500**, no en 800: deja margen para textos que el
+modelo lea más lento y da ~30 s de audio por llamada, que es lo que la ficha del
+modelo declara como máximo (*"up to thirty (30) seconds of multilingual speech
+at a time"*). Si alguna vez hace falta más texto por llamada, bajar
+`sample_rate_hz` sube el techo de caracteres en la misma proporción.
+
+### La lista de voces corrige la documentación
+
+De las femeninas, **solo Isabela tiene estilos**. Aria, Mía, Sofía y Louise se
+piden sin sufijo; pedirles `.Happy` sería un nombre que no existe.
+
+| Voz | Estilos reales |
+|---|---|
+| `...ES-US.Isabela` | Neutral, Calm, Sad, Angry, Happy |
+| `...ES-US.Aria` | ninguno |
+| `...ES-US.Mia` | ninguno |
+| `...ES-US.Sofia` | ninguno |
+| `...ES-US.Louise` | ninguno |
+| `...ES-US.Diego` (masculina) | Neutral, Calm, Angry, Happy, PleasantSurprised |
+
+`Fearful` no existe para ninguna voz en español. La tabla de la sección 2 venía
+de la documentación y estaba equivocada en eso.
+
+### El plan B ya no sirve para español
+
+La ficha de `magpie-tts-zeroshot` declara su entrada como *"Strings (Graphemes
+in US English)"* y un máximo de 20 s de audio. Si eso es literal, **no narra en
+español**. El respaldo real pasa a ser Chatterbox Multilingual (sección 4), con
+la salvedad de que su español es peninsular.
+
+### Prueba de punta a punta
+
+534 caracteres → 2 trozos → un WAV de 34 s en 4 segundos. El archivo concatenado
+tiene un solo header RIFF y un solo chunk `data`, y `afinfo` lo lee como
+`1 ch, 44100 Hz, Int16`.
+
 ## 2. Modelo principal: Magpie TTS Multilingual
 
 - Página: https://build.nvidia.com/nvidia/magpie-tts-multilingual
@@ -68,6 +129,9 @@ los trozos. Mandar un texto de ~400, ~800 y ~1500 caracteres y ver dónde falla.
   rige por los NVIDIA API Trial Service Terms of Use
 
 ### Voces en español (es-US)
+
+> Esta tabla venía de la documentación de NVIDIA y **tiene errores**. La lista
+> verificada está en la sección 1bis.
 
 Femeninas (las que nos interesan):
 
@@ -93,8 +157,10 @@ gama de emociones más completa.
 ## 3. Plan B: Magpie TTS Zeroshot
 
 - Página: https://build.nvidia.com/nvidia/magpie-tts-zeroshot
+- **Descartado para este proyecto (2026-12-07):** la ficha declara la entrada
+  como "Graphemes in US English". No narra en español.
 - Este sí lleva la etiqueta **"Free Endpoint"** (el Multilingual aparece como
-  "Downloadable"), así que es el respaldo si el 1a falla.
+  "Downloadable"), así que era el respaldo si el 1a fallaba. El 1a no falló.
 - Trae voces predefinidas femenina y masculina:
   `Magpie-ZeroShot-Multilingual.Female`
 - Además clona voz desde una muestra de audio. Requisitos de la muestra: clara y

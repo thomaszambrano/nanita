@@ -7,6 +7,11 @@ Los niños preguntan por vos todos los días; el más chico dice que quiere apre
 ¿Te acordás del árbol de mango del patio? Dio fruta otra vez, y esta vez sí alcanzó para todos.
 Te queremos mucho y esperamos verte pronto, apenas pasen las lluvias y la carretera esté buena.`;
 
+// Largo de verdad, para que el troceo tenga que actuar sea cual sea el límite.
+const LARGO = `${PARRAFO}\n${PARRAFO}\n${PARRAFO}`;
+
+const palabras = (t: string) => t.split(/\s+/).filter(Boolean);
+
 test("texto corto queda en un solo trozo", () => {
   assert.deepEqual(trocearTexto("Hola, abuela."), ["Hola, abuela."]);
 });
@@ -16,14 +21,13 @@ test("texto vacío o solo espacios no produce trozos", () => {
 });
 
 test("ningún trozo pasa el límite", () => {
-  for (const t of trocearTexto(PARRAFO)) assert.ok(t.length <= LIMITE_TROZO, `trozo de ${t.length}`);
+  const trozos = trocearTexto(LARGO);
+  assert.ok(trozos.length > 1, "el texto de prueba debería partirse");
+  for (const t of trozos) assert.ok(t.length <= LIMITE_TROZO, `trozo de ${t.length}`);
 });
 
-test("no corta a media palabra", () => {
-  const original = PARRAFO.replace(/\s+/g, " ").trim();
-  const palabras = original.split(" ").filter(Boolean);
-  const reconstruidas = trocearTexto(PARRAFO).join(" ").split(" ").filter(Boolean);
-  assert.deepEqual(reconstruidas, palabras);
+test("no corta a media palabra ni pierde ninguna", () => {
+  assert.deepEqual(palabras(trocearTexto(LARGO).join(" ")), palabras(LARGO));
 });
 
 test("una frase sola más larga que el límite se parte igual", () => {
@@ -34,8 +38,9 @@ test("una frase sola más larga que el límite se parte igual", () => {
 });
 
 test("una palabra absurdamente larga no rompe el troceo", () => {
-  const trozos = trocearTexto("a".repeat(900));
-  assert.equal(trozos.length, 3);
+  const largo = 4 * LIMITE_TROZO + 7;
+  const trozos = trocearTexto("a".repeat(largo));
+  assert.equal(trozos.length, Math.ceil(largo / LIMITE_TROZO));
   for (const t of trozos) assert.ok(t.length <= LIMITE_TROZO);
 });
 

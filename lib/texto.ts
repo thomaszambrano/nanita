@@ -1,4 +1,8 @@
-export const LIMITE_TROZO = 350;
+// Medido el 2026-12-07: el tope real no son caracteres sino el tamaño de la
+// respuesta (gRPC corta en 4 MiB). A 44.1 kHz / 16 bits mono eso son ~800
+// caracteres. 500 deja margen y da ~30 s de audio, que es lo que la ficha del
+// modelo declara como máximo por llamada.
+export const LIMITE_TROZO = 500;
 
 const FIN_DE_FRASE = /([.!?…]+["'”’)\]]*\s+|\n+)/;
 
