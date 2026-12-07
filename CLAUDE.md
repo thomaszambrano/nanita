@@ -19,6 +19,10 @@ verde, build limpia, sin errores en consola.
 Desplegado en <https://nanita-mu.vercel.app> el 2026-12-07 y verificado ahí
 mismo: la puerta cierra, ffmpeg.wasm arma el MP4 y `/api/tts` habla con NVIDIA.
 
+La fase 2 (lip-sync) dejó de ser una incógnita: se probó de punta a punta
+contra ZeroGPU el 2026-12-07 y **funciona gratis**, incluso sobre fotografías de
+caras con edad. Falta integrarla, no averiguar si se puede.
+
 Siguiente paso: abrir `/prueba` desde el celular de la familia. Es lo único que
 no se puede simular y lo único que todavía puede cambiar el plan.
 
@@ -35,8 +39,10 @@ Repo: https://github.com/thomaszambrano/nanita
   Esto es deliberado: ver "Restricciones duras".
 - **Sin base de datos y sin almacenamiento** en la fase 1. Todo vive en memoria
   del navegador hasta que el usuario descarga el MP4.
-- **Lip-sync (que la boca se mueva) queda fuera de la fase 1.** No existe
-  endpoint gratuito para eso. Ver `docs/propuesta.md`.
+- **Lip-sync (que la boca se mueva) queda fuera de la fase 1**, pero ya no por
+  falta de opciones: el 2026-12-07 se verificó que **existe un camino gratuito**
+  (Hugging Face ZeroGPU + el Space `multimodalart/MoDA-fast-talking-head`).
+  Evidencia medida en `pruebas/lipsync/`, análisis en `docs/propuesta.md`.
 
 ## Restricciones duras (verificadas, no son suposiciones)
 
@@ -92,6 +98,9 @@ scripts/
   verificar-nvidia.sh   # paso 1 del plan, un solo comando
   copiar-ffmpeg.mjs     # core de ffmpeg -> public/ (corre en el build)
 test/                   # node:test sobre texto.ts y wav.ts
+pruebas/lipsync/        # evidencia de la fase 2: ver su LEEME.md
+  probar.py             # cliente de Gradio/ZeroGPU, mide cada etapa
+  probar.sh             # lo corre leyendo HF_TOKEN de .env.local
 ```
 
 ### Dos cosas que no son obvias y rompen si se tocan
@@ -115,7 +124,9 @@ test/                   # node:test sobre texto.ts y wav.ts
 5. ~~Contraseña / rate limit~~ — hechos.
 6. ~~Deploy en Vercel~~ — hecho. Ver `docs/despliegue.md`.
 7. Probar `/prueba` en el celular de la familia. ← acá vamos
-8. Recién ahí decidir si vale la pena el lip-sync de la fase 2.
+8. ~~Averiguar si el lip-sync de la fase 2 es viable gratis~~ — hecho: **sí**.
+   Verificado contra ZeroGPU. Queda integrarlo como `/api/lipsync`, siempre
+   **adicional** al MP4 de hoy, nunca reemplazándolo.
 
 ## Decisiones de la fase 1 (ya resueltas en código)
 
@@ -128,4 +139,19 @@ test/                   # node:test sobre texto.ts y wav.ts
 ## Pendientes de decisión
 
 - ¿`LIMITE_TROZO` sube de 350? Depende de lo que mida `pnpm verificar` (paso 1c).
-- ¿Vale la pena el lip-sync de la fase 2? Decidir con el MP4 ya en la mano.
+- ~~¿Vale la pena el lip-sync de la fase 2?~~ Es viable y gratis. Lo que queda
+  por decidir es si se acepta el costo que no es dinero: **toda foto pasa por
+  infraestructura de Hugging Face**, junto con el audio.
+- ¿Se duplica el Space de MoDA a la cuenta propia? Conviene: la cuota se calcula
+  sobre la duración *declarada* por el Space, y así no se depende de un tercero.
+
+## Fase 2: lo que hay que saber antes de tocarla
+
+- `HF_TOKEN` en `.env.local` y en Vercel. Alcanza un token **de solo lectura**:
+  solo sirve para que la cuota de GPU se cargue a la cuenta propia (5 min/día)
+  en vez del pozo anónimo (2 min/día).
+- **La resolución de salida sigue a la de entrada, con techo en 1920.** Reducir
+  la foto en `lib/imagen.ts` antes de mandarla: de 3511 px no se gana nada y
+  casi duplica el tiempo de GPU, que es lo que se descuenta de la cuota.
+- El lip-sync es **aditivo**. Si la cuota se agotó o el Space está dormido, el
+  usuario recibe igual el MP4 con foto quieta. Nunca una dependencia dura.

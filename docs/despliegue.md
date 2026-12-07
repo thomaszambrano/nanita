@@ -93,8 +93,12 @@ garantía.
 ## Pendientes conocidos
 
 - No hay generación de imagen con FLUX (`/api/image`): fase 1.5.
-- No hay lip-sync: fase 2, y hoy no existe endpoint gratuito. Ver
-  [`propuesta.md`](propuesta.md).
+- No hay lip-sync: es fase 2. Ya **no** es cierto que no exista endpoint
+  gratuito — se verificó uno el 2026-12-07 (ZeroGPU). Falta integrarlo. Ver
+  [`propuesta.md`](propuesta.md) y [`../pruebas/lipsync/LEEME.md`](../pruebas/lipsync/LEEME.md).
+- Cuando se integre, suma una cuarta variable de entorno: `HF_TOKEN`, de solo
+  lectura. Sin ella el lip-sync usa la cuota anónima y falla después del primer
+  video del día.
 
 ## Resultado del primer deploy (2026-12-07)
 

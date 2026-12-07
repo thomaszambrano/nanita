@@ -27,7 +27,9 @@ sin GPU, y la postura oficial de Vercel es que ffmpeg en funciones serverless
 
 De ahí las dos fases: la fase 1 es un servicio completo que corre gratis en
 Vercel (imagen + narración, con MP4 descargable); la fase 2 agrega lip-sync con
-GPU externa solo si vale el costo.
+GPU externa. **Lo de "NVIDIA no tiene endpoint gratuito" sigue siendo cierto;
+lo que cambió es que el lip-sync gratis existe fuera de NVIDIA** — ver la fase 2,
+que está verificada, no proyectada.
 
 ## Fase 1 — lo que sí corre en Vercel gratis
 
@@ -62,17 +64,91 @@ cliente de la API debe **partir el texto por frases** (sin cortar palabras),
 pedir un audio por trozo y concatenarlos. Como el audio es PCM lineal,
 concatenar es pegar buffers: no hay que reencodificar nada.
 
-## Fase 2 — lip-sync, si lo quieren
+## Fase 2 — lip-sync: **resuelto y gratis** (verificado 2026-12-07)
 
-| Opción | Costo | Realidad |
+> Esta sección decía que no existía endpoint gratuito de lip-sync. **Era falso.**
+> Lo de abajo está medido contra servicios reales, no leído en READMEs.
+> La evidencia vive en [`pruebas/lipsync/`](../pruebas/lipsync/LEEME.md).
+
+El camino es **Hugging Face ZeroGPU** con el Space
+[`multimodalart/MoDA-fast-talking-head`](https://huggingface.co/spaces/multimodalart/MoDA-fast-talking-head)
+(hardware `zero-a10g`). Se rastrearon 315 Spaces de lip-sync: 54 corriendo,
+6 con GPU, y solo 2 aceptan foto + audio.
+
+### Las dos corridas
+
+| | Retrato ilustrado 441×441 | **Foto real 3511×3511** |
 |---|---|---|
-| Pay-per-use (Replicate / fal) con SadTalker o LatentSync | ~USD 0.05-0.20 por minuto de video | Lo más práctico; la llave vive en Vercel, el job va asíncrono |
-| GPU propia / Colab | Gratis | SadTalker necesita una foto y un audio y corre en GPU modesta o Colab gratis, pero no es un servicio siempre disponible |
-| Hugging Face Spaces gratis | Gratis | No sirve como servicio: ZeroGPU da a cuentas gratuitas ~3.5 min de GPU y ~3 ejecuciones por día |
-| CPU en servidor | "Gratis" | Inviable: en CPU, 6.9 s de video tomaron 14.7 min en 4 núcleos |
+| Generación | 12.1 s | 21.0 s |
+| Total con subida y descarga | 13.6 s | 23.6 s |
+| Salida | 440×440, 247 KB | **1920×1920**, 4.0 MB |
 
-Si se va por pay-per-use hace falta el patrón asíncrono (crear job, devolver id,
-hacer polling), porque un video puede tardar más que los 300 s de Vercel.
+Las dos dieron MP4 de 5.00 s con pista de video y de audio.
+
+**Lo verificado a ojo:** el movimiento de la boca calza con el español, y sobre
+una cara fotográfica con canas y arrugas marcadas **no se deforma la textura de
+la piel** — los pliegues nasolabiales y las arrugas de la frente quedan nítidas.
+Que el modelo no declare soporte de español no importa: trabaja sobre la señal
+de audio, no sobre fonemas de un idioma concreto.
+
+**La resolución de salida sigue a la de entrada, con techo en 1920.** Mandar
+3511 px no mejora nada y casi duplica el tiempo de GPU, que es lo que se
+descuenta de la cuota. `lib/imagen.ts` tiene que reducir la foto antes de
+mandarla.
+
+### La cuota
+
+Lo que se descuenta es la duración **declarada** por el Space, no el cómputo
+real. Y el cómputo escala con el audio: 5 s de narración costaron 12.1 s de GPU
+sobre una imagen chica, o sea ~2.4×.
+
+| Cuenta | GPU/día | Mensajes de 30 s (~70 s de GPU) |
+|---|---|---|
+| Anónima | 2 min | 1 |
+| Gratis | 5 min | ~4 |
+| PRO USD 9/mes | 40 min | ~34 |
+
+Agotada la cuota anónima, Gradio devuelve `event: error` con `data: null` y
+ninguna explicación. Con token en `Authorization: Bearer` la cuota se carga a la
+cuenta propia; alcanza un token **de solo lectura**.
+
+### Por qué no las otras opciones
+
+| Opción | Veredicto |
+|---|---|
+| **Azure** (GPU del Student Pack) | **No.** Las suscripciones gratuitas y de estudiante no son elegibles para aumento de cuota de GPU: las familias N-series arrancan en 0 vCPU y la solicitud se rechaza por tipo de suscripción. Comprobable en *Usage + quotas → filtrar por región → NC/NV* |
+| **Cloudflare Workers AI** | **No.** Sus modelos de lip-sync (`veed/fabric-1.0`, `pruna/p-video-avatar`, `bytedance/seedance-1.5-pro`) son de terceros y se facturan por Unified Billing con créditos prepagos. Quedan fuera de los 10 000 Neurons/día gratuitos |
+| **Modal** | Posible respaldo pago: USD 30/mes de crédito recurrente, T4 a USD 0.000150/s (~55 h/mes). **Exige tarjeta registrada** |
+| Pay-per-use (Replicate / fal) | ~USD 0.05-0.20 por minuto. Innecesario mientras ZeroGPU alcance |
+| CPU en servidor | Inviable: 6.9 s de video tomaron 14.7 min en 4 núcleos |
+
+**MuseTalk** parecía el mejor candidato por sus números (MIT, 30 fps, 4 GB de
+VRAM, acepta imagen fija). **No tiene ningún Space vivo en ZeroGPU**: el oficial
+está en `RUNTIME_ERROR` y el resto corre en `cpu-basic`. Es el ejemplo de por
+qué estas cosas se verifican y no se leen.
+
+### Cómo integrarlo
+
+`/api/lipsync` como paso **adicional**, nunca como reemplazo. El MP4 que arma
+ffmpeg.wasm hoy sigue siendo la salida garantizada: si la cuota se agotó, si el
+Space está dormido o si tarda demasiado, el usuario igual recibe su video con
+foto quieta. El lip-sync es una mejora que a veces llega, no una dependencia que
+puede tumbar el servicio.
+
+`pruebas/lipsync/probar.py` ya habla el protocolo completo de Gradio (subida
+multipart → `POST /gradio_api/call/<endpoint>` → SSE), así que portarlo a una
+ruta de Next es traducción, no diseño.
+
+Conviene **duplicar el Space a la cuenta propia** y declararle un `duration`
+ajustado: la cuota se calcula sobre lo declarado, y así no se depende de que un
+tercero mantenga el suyo vivo.
+
+### El costo que no es dinero
+
+Toda foto que pase por acá **se sube a infraestructura de Hugging Face**, junto
+con el audio. Duplicar el Space mejora el control pero no cambia eso. No es un
+problema que se resuelva con código: es un intercambio que hay que aceptar a
+ojos abiertos antes de que esto llegue al celular de la familia.
 
 ## Plan de trabajo
 
@@ -113,7 +189,11 @@ Del 2 al 5 es un fin de semana con Next.js ya conocido.
 
 `wan2.2-animate-2-14b` (Wan-ai) es un framework de animación de personajes en el
 catálogo de NVIDIA, aunque aparece como descargable y no con endpoint gratuito.
-Vale una revisada antes de descartar del todo la animación.
+Ya no es urgente: la fase 2 se resolvió por otro lado.
+
+**FLUX responde.** Las pruebas contra `flux.1-dev` y `flux.1-schnell` dieron 422
+por parámetros (`steps` tiene que ser ≥5; `seed` no se acepta), no por
+autenticación: los endpoints y la llave funcionan. Es insumo para la fase 1.5.
 
 ## Fuentes
 
@@ -124,3 +204,6 @@ Vale una revisada antes de descartar del todo la animación.
 - Audio2Face-3D (deprecado): https://build.nvidia.com/nvidia/audio2face-3d
 - Límites de funciones en Vercel: https://vercel.com/docs/functions/limitations
 - Plan Hobby de Vercel: https://vercel.com/docs/plans/hobby
+- Spaces como endpoints de API: https://huggingface.co/docs/hub/spaces-api-endpoints
+- ZeroGPU desde los clientes: https://gradio.app/docs/python-client/using-zero-gpu-spaces
+- MoDA fast talking head: https://huggingface.co/spaces/multimodalart/MoDA-fast-talking-head

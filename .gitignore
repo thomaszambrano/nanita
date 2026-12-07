@@ -13,3 +13,9 @@ next-env.d.ts
 .vercel
 .env*
 !.env.example
+
+# Los WAV de la prueba de lip-sync: se regeneran con /api/tts en 6 s.
+# El MP4 resultado sí se versiona: es la evidencia y pesa 247 KB.
+pruebas/lipsync/*.wav
+__pycache__/
+*.pyc
