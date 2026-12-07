@@ -1,5 +1,7 @@
 # Nanita
 
+**En producción:** <https://nanita-mu.vercel.app> (pide contraseña)
+
 Mini servicio web: una foto + un texto → un video MP4 con narración en español,
 voz femenina. Pensado para usarse desde el celular y compartir por WhatsApp.
 
@@ -74,7 +76,8 @@ Vercel y qué revisar después: [`docs/despliegue.md`](docs/despliegue.md).
 
 ## Lo que todavía no está
 
-- **El deploy.** Funciona de punta a punta en local; nunca se publicó.
-  Procedimiento y pendientes en [`docs/despliegue.md`](docs/despliegue.md).
+- **La prueba en un celular de verdad**, sobre todo iPhone. Es el único riesgo
+  abierto de la fase 1. Ver [`docs/despliegue.md`](docs/despliegue.md).
+- Las variables de entorno en Preview: hoy solo están en Production.
 - Generación de imagen con FLUX (`/api/image`), fase 1.5.
 - Lip-sync: no hay endpoint gratuito. Ver `docs/propuesta.md`, fase 2.

@@ -1,16 +1,18 @@
 # Despliegue en Vercel
 
-Estado: **todavía no se desplegó.** Este documento es el procedimiento, no un
-registro de algo ya hecho.
+Estado: **desplegado y verificado el 2026-12-07.**
+Producción: <https://nanita-mu.vercel.app> (proyecto `thomas-oz-24/nanita`).
+
+Las cuatro verificaciones de abajo pasaron, salvo la del celular, que sigue
+pendiente porque necesita el teléfono en la mano.
 
 ## Antes de empezar
 
 1. `pnpm verificar` tiene que pasar en local. Si el endpoint de NVIDIA no
    responde, desplegar no arregla nada.
-2. La contraseña compartida ya está elegida y está en `.env.local`. Hay que
-   copiarla a Vercel: si `APP_PASSWORD` queda vacía allá, el middleware no
-   protege nada y **el sitio queda abierto a quien tenga el link** — con tu
-   llave de NVIDIA detrás.
+2. La contraseña compartida está en `.env.local` y cargada en Vercel. Si
+   `APP_PASSWORD` queda vacía allá, el middleware no protege nada y **el sitio
+   queda abierto a quien tenga el link** — con tu llave de NVIDIA detrás.
 
 ## Variables de entorno
 
@@ -23,8 +25,11 @@ entornos (Production, Preview, Development). Ninguna lleva `NEXT_PUBLIC_`.
 | `NVIDIA_TTS_URL` | El host de invocación de Magpie (ver `.env.example`) | Igual que arriba |
 | `APP_PASSWORD` | La contraseña que le pasás a la familia | **El sitio queda abierto** |
 
-Cuidado con **Preview**: cada rama genera una URL pública. Si `APP_PASSWORD` no
-está puesta ahí también, cada preview es un sitio abierto más.
+Hoy las tres están cargadas **solo en Production**. Eso no abre ningún agujero,
+porque las URLs de Preview están tapadas por el login de Vercel (Deployment
+Protection), verificado: la URL del deployment redirige a `vercel.com/sso-api`.
+Lo que sí pasa es que un preview no va a funcionar — `/api/tts` responde 500 y
+el sitio no pide contraseña — hasta que se carguen también ahí.
 
 ## El despliegue
 
@@ -42,8 +47,9 @@ del `package.json`, que es el que copia el core de ffmpeg a `public/ffmpeg/`.
 
 ## Qué revisar después del primer deploy
 
-En este orden. Los tres primeros se hacen desde la computadora; el cuarto es el
-que de verdad importa y hay que hacerlo **desde un celular**.
+En este orden. Los tres primeros se hacen desde la computadora y ya pasaron el
+2026-12-07; el cuarto es el que de verdad importa y hay que hacerlo **desde un
+celular**.
 
 1. **La puerta cierra.** Abrir la URL en una ventana privada. Tiene que pedir
    contraseña. Si entra directo, `APP_PASSWORD` no quedó puesta.
@@ -89,3 +95,17 @@ garantía.
 - No hay generación de imagen con FLUX (`/api/image`): fase 1.5.
 - No hay lip-sync: fase 2, y hoy no existe endpoint gratuito. Ver
   [`propuesta.md`](propuesta.md).
+
+## Resultado del primer deploy (2026-12-07)
+
+| Verificación | Resultado |
+|---|---|
+| `/` y `/prueba` sin cookie | 307 → `/entrar` |
+| `/api/tts` sin cookie | 401 |
+| COOP / COEP | `same-origin` / `require-corp` |
+| `/ffmpeg/ffmpeg-core.wasm` | 200, 32 232 419 bytes |
+| `/prueba` en Chrome de escritorio | MP4 de 62 470 bytes en 6114 ms |
+| `/api/tts` con cookie, llamada real a NVIDIA | 200, 1 trozo, 6.13 s, WAV PCM 16 bits mono 44.1 kHz, 2.3 s de ida y vuelta |
+
+Los 6114 ms de `/prueba` contra los 945 ms en local son la descarga de los
+32 MB de wasm, no el armado del video.

@@ -16,7 +16,11 @@ Fase 1 funcionando de punta a punta en local, verificada contra la API real el
 2026-12-07: foto + texto → MP4 con narración, en el navegador. 14 pruebas en
 verde, build limpia, sin errores en consola.
 
-Siguiente paso: deploy en Vercel (paso 6 del orden de trabajo).
+Desplegado en <https://nanita-mu.vercel.app> el 2026-12-07 y verificado ahí
+mismo: la puerta cierra, ffmpeg.wasm arma el MP4 y `/api/tts` habla con NVIDIA.
+
+Siguiente paso: abrir `/prueba` desde el celular de la familia. Es lo único que
+no se puede simular y lo único que todavía puede cambiar el plan.
 
 Repo: https://github.com/thomaszambrano/nanita
 
@@ -109,9 +113,9 @@ test/                   # node:test sobre texto.ts y wav.ts
 3. ~~UI mínima en español, mobile-first~~ — hecha.
 4. ~~Export a MP4 con ffmpeg.wasm + botón de compartir~~ — hecho y verificado.
 5. ~~Contraseña / rate limit~~ — hechos.
-6. Deploy en Vercel. ← acá vamos. Procedimiento y pendientes:
-   `docs/despliegue.md`.
-7. Recién ahí decidir si vale la pena el lip-sync de la fase 2.
+6. ~~Deploy en Vercel~~ — hecho. Ver `docs/despliegue.md`.
+7. Probar `/prueba` en el celular de la familia. ← acá vamos
+8. Recién ahí decidir si vale la pena el lip-sync de la fase 2.
 
 ## Decisiones de la fase 1 (ya resueltas en código)
 
