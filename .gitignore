@@ -19,3 +19,4 @@ next-env.d.ts
 pruebas/lipsync/*.wav
 __pycache__/
 *.pyc
+pruebas/lipsync/salida-*.mp4

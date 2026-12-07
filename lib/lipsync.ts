@@ -26,8 +26,15 @@ export class ErrorLipSync extends Error {
   }
 }
 
+/** Dos motivos distintos, dos mensajes distintos. Decirle "por hoy no se puede"
+ *  a alguien cuyo problema es que falta configurar algo lo manda a esperar al
+ *  día siguiente por nada: la falla no se arregla sola. */
 const SIN_CUPO =
   "Por hoy no se pueden hacer más videos con la boca en movimiento. Te armamos el video igual, con la foto quieta.";
+const NO_SE_PUDO = "No se pudo mover la boca esta vez. Te armamos el video igual, con la foto quieta.";
+
+/** ZeroGPU avisa del cupo en el texto del error, cuando avisa algo. */
+const esFaltaDeCupo = (texto: string) => /quota|exceeded|gpu task aborted|rate.?limit/i.test(texto);
 
 const cabeceras = () => {
   const token = process.env.HF_TOKEN?.trim();
@@ -52,11 +59,12 @@ async function subir(foto: Blob, audio: Blob, señal: AbortSignal): Promise<[str
   cuerpo.append("files", audio, "audio.wav");
 
   const res = await fetch(`${BASE}/upload`, { method: "POST", body: cuerpo, headers: cabeceras(), signal: señal });
-  if (!res.ok) throw new ErrorLipSync(SIN_CUPO, `upload devolvió ${res.status}`);
+  if (!res.ok)
+    throw new ErrorLipSync(res.status === 429 ? SIN_CUPO : NO_SE_PUDO, `upload devolvió ${res.status}`);
 
   const rutas = (await res.json()) as unknown;
   if (!Array.isArray(rutas) || rutas.length < 2 || typeof rutas[0] !== "string" || typeof rutas[1] !== "string")
-    throw new ErrorLipSync(SIN_CUPO, `upload devolvió algo inesperado: ${JSON.stringify(rutas).slice(0, 200)}`);
+    throw new ErrorLipSync(NO_SE_PUDO, `upload devolvió algo inesperado: ${JSON.stringify(rutas).slice(0, 200)}`);
 
   return [rutas[0], rutas[1]];
 }
@@ -70,19 +78,22 @@ async function encolar(rutaFoto: string, rutaAudio: string, señal: AbortSignal)
     }),
     signal: señal,
   });
-  if (!res.ok) throw new ErrorLipSync(SIN_CUPO, `call devolvió ${res.status}`);
+  if (!res.ok)
+    throw new ErrorLipSync(res.status === 429 ? SIN_CUPO : NO_SE_PUDO, `call devolvió ${res.status}`);
 
   const { event_id: id } = (await res.json()) as { event_id?: unknown };
-  if (typeof id !== "string") throw new ErrorLipSync(SIN_CUPO, "call no devolvió event_id");
+  if (typeof id !== "string") throw new ErrorLipSync(NO_SE_PUDO, "call no devolvió event_id");
   return id;
 }
 
-/** Lee el SSE hasta `complete` o `error`. Agotada la cuota, Gradio manda
- *  `event: error` con `data: null` y ninguna explicación: por eso el mensaje
- *  al usuario habla de cupo y no del error real, que no existe. */
+/** Lee el SSE hasta `complete` o `error`. Agotada la cuota, Gradio suele mandar
+ *  `event: error` con `data: null` y ninguna explicación. Cuando no hay texto
+ *  que leer se asume cupo, que es la causa más común acá; el detalle real queda
+ *  en el log del servidor. */
 async function esperar(id: string, señal: AbortSignal): Promise<unknown> {
   const res = await fetch(`${BASE}/call/${ENDPOINT}/${id}`, { headers: cabeceras(), signal: señal });
-  if (!res.ok || !res.body) throw new ErrorLipSync(SIN_CUPO, `SSE devolvió ${res.status}`);
+  if (!res.ok || !res.body)
+    throw new ErrorLipSync(res.status === 429 ? SIN_CUPO : NO_SE_PUDO, `SSE devolvió ${res.status}`);
 
   const lector = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let resto = "";
@@ -102,7 +113,13 @@ async function esperar(id: string, señal: AbortSignal): Promise<unknown> {
         else if (linea.startsWith("data:")) {
           const crudo = linea.slice(5).trim();
           if (evento === "complete") return JSON.parse(crudo);
-          if (evento === "error") throw new ErrorLipSync(SIN_CUPO, `el Space falló: ${crudo}`);
+          if (evento === "error") {
+            const vacio = crudo === "null" || crudo === "";
+            throw new ErrorLipSync(
+              vacio || esFaltaDeCupo(crudo) ? SIN_CUPO : NO_SE_PUDO,
+              `el Space falló: ${crudo}`,
+            );
+          }
         }
       }
     }
@@ -110,7 +127,7 @@ async function esperar(id: string, señal: AbortSignal): Promise<unknown> {
     await lector.cancel().catch(() => {});
   }
 
-  throw new ErrorLipSync(SIN_CUPO, "el SSE terminó sin resultado");
+  throw new ErrorLipSync(NO_SE_PUDO, "el SSE terminó sin resultado");
 }
 
 /** El resultado viene anidado y la forma cambia según el Space. */
@@ -138,7 +155,7 @@ function buscarVideo(x: unknown): { path?: string; url?: string } | null {
  *  que se mandó (16 kHz); quien llama remezcla el original. */
 export async function sincronizarLabios(foto: Blob, audio: Blob): Promise<ArrayBuffer> {
   if (!process.env.HF_TOKEN?.trim())
-    throw new ErrorLipSync(SIN_CUPO, "falta HF_TOKEN: sin token la cuota anónima se agota al primer video");
+    throw new ErrorLipSync(NO_SE_PUDO, "falta HF_TOKEN en el entorno: el lip-sync está apagado, no sin cupo");
 
   const corte = AbortSignal.timeout(ESPERA_MS);
 
@@ -151,7 +168,7 @@ export async function sincronizarLabios(foto: Blob, audio: Blob): Promise<ArrayB
 
   const url = v.url || `https://${HOST}.hf.space/gradio_api/file=${v.path}`;
   const res = await fetch(url, { headers: cabeceras(), signal: corte });
-  if (!res.ok) throw new ErrorLipSync(SIN_CUPO, `la descarga devolvió ${res.status}`);
+  if (!res.ok) throw new ErrorLipSync(NO_SE_PUDO, `la descarga devolvió ${res.status}`);
 
   return res.arrayBuffer();
 }
