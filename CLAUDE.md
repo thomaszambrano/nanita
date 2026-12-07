@@ -109,7 +109,8 @@ test/                   # node:test sobre texto.ts y wav.ts
 3. ~~UI mínima en español, mobile-first~~ — hecha.
 4. ~~Export a MP4 con ffmpeg.wasm + botón de compartir~~ — hecho y verificado.
 5. ~~Contraseña / rate limit~~ — hechos.
-6. Deploy en Vercel. ← acá vamos
+6. Deploy en Vercel. ← acá vamos. Procedimiento y pendientes:
+   `docs/despliegue.md`.
 7. Recién ahí decidir si vale la pena el lip-sync de la fase 2.
 
 ## Decisiones de la fase 1 (ya resueltas en código)

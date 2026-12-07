@@ -5,6 +5,7 @@ voz femenina. Pensado para usarse desde el celular y compartir por WhatsApp.
 
 - **La propuesta completa:** [`docs/propuesta.md`](docs/propuesta.md)
 - **API de NVIDIA, endpoints y verificación:** [`docs/api-nvidia.md`](docs/api-nvidia.md)
+- **Desplegar en Vercel, paso a paso:** [`docs/despliegue.md`](docs/despliegue.md)
 - **Contexto para Claude Code:** [`CLAUDE.md`](CLAUDE.md)
 
 ## Empezar
@@ -62,7 +63,8 @@ ffmpeg no recomendado en funciones).
 ## Variables de entorno
 
 Las tres van en `.env.local` (desarrollo) y en Vercel (producción). Ninguna
-lleva `NEXT_PUBLIC_`: la llave nunca llega al navegador.
+lleva `NEXT_PUBLIC_`: la llave nunca llega al navegador. Cómo cargarlas en
+Vercel y qué revisar después: [`docs/despliegue.md`](docs/despliegue.md).
 
 | Variable | Para qué |
 |---|---|
@@ -72,5 +74,10 @@ lleva `NEXT_PUBLIC_`: la llave nunca llega al navegador.
 
 ## Lo que todavía no está
 
+- **El deploy.** Funciona de punta a punta en local; nunca se publicó.
+  Procedimiento y pendientes en [`docs/despliegue.md`](docs/despliegue.md).
+- `/prueba` devuelve 404 en producción, justo donde serviría: diagnosticar el
+  celular de la familia.
+- Favicon y manifest, para que el ícono en la pantalla de inicio no quede feo.
 - Generación de imagen con FLUX (`/api/image`), fase 1.5.
 - Lip-sync: no hay endpoint gratuito. Ver `docs/propuesta.md`, fase 2.
