@@ -127,6 +127,30 @@ VRAM, acepta imagen fija). **No tiene ningún Space vivo en ZeroGPU**: el oficia
 está en `RUNTIME_ERROR` y el resto corre en `cpu-basic`. Es el ejemplo de por
 qué estas cosas se verifican y no se leen.
 
+### ¿Y el modelo de lip-sync de NVIDIA? (revisado 2026-12-07)
+
+**Sí existe. No se puede usar.** Hay tres cosas con nombres parecidos y conviene
+no confundirlas:
+
+| Modelo | Qué es | Por qué no sirve |
+|---|---|---|
+| [`audio2face-3d`](https://build.nvidia.com/nvidia/audio2face-3d) | Audio `.wav` → blendshapes faciales para personajes **3D** | No anima una fotografía. Salida en protobuf, no video |
+| **Maxine LipSync NIM** ([docs](https://docs.nvidia.com/nim/maxine/lipsync/latest/index.html)) | Contenedor NIM, video + audio → video | Se despliega en **tu propia GPU** (`NIM_TAGS_SELECTOR`, CUDA, TensorRT, Triton). No hay endpoint hosteado |
+| [**`lipsync`**](https://build.nvidia.com/nvidia/lipsync) (AR SDK, 17/10/2025) | Imagen + audio → imagen con labios sincronizados | *"To try out this model, you must join the **Private Access Program**"*. Se baja con el instalador del **NVIDIA AR SDK** y corre en GPU Turing o superior |
+
+Lo irónico es que el tercero encajaría **mejor** que MoDA: acepta imagen + audio
+directo y devuelve la misma resolución de entrada, hasta 4K (MoDA tiene techo en
+1920). Está fuera de alcance igual.
+
+**Verificado contra la API, no solo leído:** `GET api.nvcf.nvidia.com/v2/nvcf/functions`
+con nuestra llave devuelve **137 funciones, 104 activas, ninguna de lip-sync**.
+Las únicas de imagen o video son variantes de FLUX y un detector de video
+sintético. No es falta de permiso: la función no existe para la cuenta.
+
+De paso, el mismo listado confirma que hay FLUX nuevos disponibles para la fase
+1.5: `ai-flux-3-image-klein`, `ai-flux_2-klein-4b`, además de
+`ai-flux_1-dev/-schnell/-kontext-dev`.
+
 ### Cómo integrarlo
 
 `/api/lipsync` como paso **adicional**, nunca como reemplazo. El MP4 que arma
